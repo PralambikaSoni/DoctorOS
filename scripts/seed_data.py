@@ -17,7 +17,9 @@ from app.modules.website.models import WebsitePage
 
 def seed_database():
     print("Initializing database tables...")
-    # Generate tables on SQLite directly for local dev
+    # Import app to trigger loading of all domain models into Base.metadata
+    from app.main import app
+    # Generate tables on database directly
     Base.metadata.create_all(bind=engine)
     
     db: Session = SessionLocal()
