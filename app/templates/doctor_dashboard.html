@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Dashboard - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Doctor Workspace</h1>
+        <p style="color: var(--color-text-muted);">Welcome, {{ current_user.full_name }}</p>
+    </div>
+    <div>
+        <a href="/queue" class="btn btn-secondary"><i class="fa-solid fa-list-ol" style="margin-right: 0.5rem;"></i> Manage Queue Board</a>
+    </div>
+</div>
+
+<div class="stats-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+    <div class="stat-card" style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between;">
+        <div>
+            <span style="color: var(--color-text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 0.25rem;">Today's Bookings</span>
+            <strong style="font-size: 2rem; color: var(--color-primary);">{{ today_appointments_count }}</strong>
+        </div>
+        <div style="background: var(--color-primary-light); color: var(--color-primary); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+            <i class="fa-solid fa-calendar-day"></i>
+        </div>
+    </div>
+    
+    <div class="stat-card" style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between;">
+        <div>
+            <span style="color: var(--color-text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 0.25rem;">Waiting Queue</span>
+            <strong style="font-size: 2rem; color: var(--color-secondary);">{{ queue|length }}</strong>
+        </div>
+        <div style="background: var(--color-secondary-light); color: var(--color-secondary); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+            <i class="fa-solid fa-people-line"></i>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+    <!-- Active Queue Table -->
+    <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+            <span><i class="fa-solid fa-clock-rotate-left" style="margin-right: 0.5rem; color: var(--color-secondary);"></i> Active Patients Queue</span>
+            <button onclick="window.location.reload()" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.8rem; background: var(--color-bg); border: 1px solid var(--color-border);"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </h3>
+        
+        {% if queue %}
+            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--color-border); font-size: 0.9rem; color: var(--color-text-muted);">
+                        <th style="padding: 0.75rem;">Token</th>
+                        <th style="padding: 0.75rem;">Patient Name</th>
+                        <th style="padding: 0.75rem;">Checked-in At</th>
+                        <th style="padding: 0.75rem;">Status</th>
+                        <th style="padding: 0.75rem; text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for token in queue %}
+                        <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                            <td style="padding: 1rem 0.75rem; font-weight: 800; color: var(--color-primary);">T-{{ token.token_number }}</td>
+                            <td style="padding: 1rem 0.75rem; font-weight: 600;">{{ token.appointment.patient.full_name }}</td>
+                            <td style="padding: 1rem 0.75rem; color: var(--color-text-muted);">{{ token.checked_in_at.strftime('%I:%M %p') if token.checked_in_at else '-' }}</td>
+                            <td style="padding: 1rem 0.75rem;">
+                                <span class="badge" style="background: var(--color-secondary-light); color: var(--color-secondary); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">
+                                    {{ token.status.value }}
+                                </span>
+                            </td>
+                            <td style="padding: 1rem 0.75rem; text-align: right;">
+                                <button onclick="startConsultation({{ token.appointment.id }})" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                    Start Visit <i class="fa-solid fa-stethoscope" style="margin-left: 0.25rem;"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 0; color: var(--color-text-muted);">
+                <i class="fa-solid fa-circle-check" style="font-size: 3rem; color: var(--color-border-accent); margin-bottom: 1rem; display: block;"></i>
+                <p style="font-weight: 500;">No waiting patients in the queue right now.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Navigation Sidebar -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;">Clinical Tasks</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <a href="/patients" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-hospital-user" style="margin-right: 0.5rem; color: var(--color-primary);"></i> Search Patients Registry</a>
+                <a href="/appointments" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-calendar-check" style="margin-right: 0.5rem; color: var(--color-secondary);"></i> Calendar Appointments</a>
+                <a href="/billing" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-file-invoice-dollar" style="margin-right: 0.5rem; color: var(--color-success);"></i> Billing Ledger</a>
+                <a href="/reports" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-chart-line" style="margin-right: 0.5rem; color: var(--color-warning);"></i> Practice Reports</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function startConsultation(appointmentId) {
+    try {
+        const response = await fetch('/api/v1/consultations', {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ appointment_id: parseInt(appointmentId) })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            window.location.href = `/consultations/${data.id}`;
+        } else {
+            const errData = await response.json();
+            alert("Error starting consultation: " + (errData.detail || "Request failed."));
+        }
+    } catch (e) {
+        alert("Unexpected error starting consultation.");
+    }
+}
+</script>
+{% endblock %}

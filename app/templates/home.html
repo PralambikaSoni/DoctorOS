@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Dr. Anoop Sharma Clinic - General Physician{% endblock %}
+
+{% block content %}
+<div class="hero-section" style="background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%); color: #ffffff; padding: 4rem 2rem; border-radius: var(--radius-lg); margin-bottom: 3rem; text-align: center; box-shadow: var(--shadow-lg);">
+    <div style="max-width: 800px; margin: 0 auto;">
+        <h1 style="color: #ffffff; font-family: 'Montserrat', sans-serif; font-size: 2.85rem; font-weight: 800; margin-bottom: 1.5rem;">Compassionate & Expert Care</h1>
+        <p style="font-size: 1.25rem; opacity: 0.9; margin-bottom: 2.5rem; line-height: 1.6;">
+            Providing expert general medicine, diabetes management, skin consultation, and cardiovascular primary care in Nagpur.
+        </p>
+        <div>
+            {% if current_user %}
+                <a href="/dashboard" class="btn btn-secondary" style="font-size: 1.1rem; padding: 0.75rem 2rem;">
+                    Go to Workspace <i class="fa-solid fa-arrow-right" style="margin-left: 0.5rem;"></i>
+                </a>
+            {% else %}
+                <a href="/login" class="btn btn-secondary" style="font-size: 1.1rem; padding: 0.75rem 2rem; margin-right: 1rem;">
+                    Book Appointment <i class="fa-solid fa-calendar-check" style="margin-left: 0.5rem;"></i>
+                </a>
+                <a href="/register" class="btn" style="border: 2px solid #ffffff; color: #ffffff; font-size: 1.1rem; padding: 0.75rem 2rem; background: transparent;">
+                    Register Portal
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-bottom: 4rem;">
+    <div class="feature-card" style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); transition: var(--transition);">
+        <div style="background: var(--color-primary-light); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; color: var(--color-primary); font-size: 1.5rem;">
+            <i class="fa-solid fa-heart-pulse"></i>
+        </div>
+        <h3 style="color: var(--color-primary); margin-bottom: 0.75rem;">Diabetes & Heart Specialist</h3>
+        <p style="color: var(--color-text-muted); font-size: 0.95rem; line-height: 1.5;">
+            Longitudinal monitoring and personalized therapy protocols for chronic conditions like hypertension, cardiovascular health, and type-2 diabetes.
+        </p>
+    </div>
+
+    <div class="feature-card" style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); transition: var(--transition);">
+        <div style="background: var(--color-secondary-light); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; color: var(--color-secondary); font-size: 1.5rem;">
+            <i class="fa-solid fa-kit-medical"></i>
+        </div>
+        <h3 style="color: var(--color-primary); margin-bottom: 0.75rem;">General Consultations</h3>
+        <p style="color: var(--color-text-muted); font-size: 0.95rem; line-height: 1.5;">
+            Accurate diagnoses and evidence-based treatments for acute respiratory issues, viral infections, gastrointestinal disorders, and physical ailments.
+        </p>
+    </div>
+
+    <div class="feature-card" style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); transition: var(--transition);">
+        <div style="background: var(--color-primary-light); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; color: var(--color-primary); font-size: 1.5rem;">
+            <i class="fa-solid fa-prescription"></i>
+        </div>
+        <h3 style="color: var(--color-primary); margin-bottom: 0.75rem;">Digital Prescriptions</h3>
+        <p style="color: var(--color-text-muted); font-size: 0.95rem; line-height: 1.5;">
+            Receive clean, locked ReportLab digital prescription files straight to your patient portal profile for absolute convenience.
+        </p>
+    </div>
+</div>
+
+<div class="doctor-profile-section" style="background: var(--color-accent-bg); padding: 3rem; border-radius: var(--radius-lg); border: 1px solid var(--color-border-accent); display: flex; flex-wrap: wrap; gap: 3rem; align-items: center;">
+    <div style="flex: 1; min-width: 300px;">
+        <h2 style="border-bottom: none; padding-bottom: 0; margin-bottom: 1.5rem;">Meet Dr. Anoop Sharma</h2>
+        <h4 style="color: var(--color-secondary); margin-bottom: 1rem;">BHMS, CCMP [General Physician]</h4>
+        <p style="color: var(--color-text-main); font-size: 1.05rem; line-height: 1.6; margin-bottom: 1.5rem;">
+            Dr. Anoop Sharma is a seasoned consultant physician with decades of experience diagnosing acute illness and managing chronic health disorders. The clinic is dedicated to offering personalized diagnostics, secure records keeping, and hassle-free clinic workflow for Nagpur residents.
+        </p>
+        <div style="display: flex; gap: 2rem;">
+            <div>
+                <strong style="color: var(--color-primary); font-size: 1.5rem;">15+</strong>
+                <p style="color: var(--color-text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">Years Experience</p>
+            </div>
+            <div>
+                <strong style="color: var(--color-primary); font-size: 1.5rem;">10k+</strong>
+                <p style="color: var(--color-text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">Happy Consults</p>
+            </div>
+        </div>
+    </div>
+    
+    <div style="flex: 1; min-width: 300px; background: #ffffff; padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-clock" style="margin-right: 0.5rem; color: var(--color-secondary);"></i> Clinic Timings</h3>
+        <ul style="list-style: none; line-height: 2;">
+            <li style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--color-border); padding: 0.25rem 0;">
+                <span>Monday - Saturday</span>
+                <strong>10:00 AM - 8:00 PM</strong>
+            </li>
+            <li style="display: flex; justify-content: space-between; padding: 0.25rem 0; color: var(--color-danger);">
+                <span>Sunday</span>
+                <strong>Closed</strong>
+            </li>
+        </ul>
+        <div style="margin-top: 1.5rem; text-align: center;">
+            <a href="tel:+919423680792" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-phone" style="margin-right: 0.5rem;"></i> Call +91 9423680792</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

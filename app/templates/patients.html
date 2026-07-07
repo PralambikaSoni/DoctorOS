@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Patients Registry - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Patient Registry</h1>
+        <p style="color: var(--color-text-muted);">Manage and search clinic patient profiles</p>
+    </div>
+    <div>
+        <button onclick="toggleModal('new-patient-modal', true)" class="btn btn-secondary"><i class="fa-solid fa-user-plus" style="margin-right: 0.5rem;"></i> Register New Patient</button>
+    </div>
+</div>
+
+<div class="filter-card" style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); margin-bottom: 2rem; display: flex; gap: 1.5rem; align-items: center;">
+    <div style="flex: 1; position: relative;">
+        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 1rem; top: 1rem; color: var(--color-text-muted);"></i>
+        <input type="text" id="search-input" onkeyup="filterPatients()" style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem;" placeholder="Search by name, phone, or email...">
+    </div>
+</div>
+
+<div style="background: var(--color-card-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <table id="patients-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--color-border); background: var(--color-accent-bg); font-size: 0.9rem; color: var(--color-text-muted);">
+                <th style="padding: 1rem;">Full Name</th>
+                <th style="padding: 1rem;">Phone</th>
+                <th style="padding: 1rem;">DOB / Age</th>
+                <th style="padding: 1rem;">Gender</th>
+                <th style="padding: 1rem;">Blood Group</th>
+                <th style="padding: 1rem; text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for patient in patients %}
+                <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem; transition: var(--transition);" class="patient-row">
+                    <td style="padding: 1rem; font-weight: 600; color: var(--color-primary);" class="patient-name">{{ patient.full_name }}</td>
+                    <td style="padding: 1rem;" class="patient-phone">{{ patient.phone }}</td>
+                    <td style="padding: 1rem;">{{ patient.date_of_birth.strftime('%d-%b-%Y') if patient.date_of_birth else '-' }}</td>
+                    <td style="padding: 1rem; text-transform: capitalize;">{{ patient.gender.value if patient.gender else '-' }}</td>
+                    <td style="padding: 1rem;">{{ patient.blood_group or '-' }}</td>
+                    <td style="padding: 1rem; text-align: right;">
+                        <a href="/patients/{{ patient.id }}" class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; background: var(--color-primary-light); color: var(--color-primary); border: 1px solid transparent; font-weight: 600; margin-right: 0.5rem; border-radius: var(--radius-sm);">
+                            View Chart <i class="fa-solid fa-folder-open" style="margin-left: 0.25rem;"></i>
+                        </a>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- New Patient Modal -->
+<div id="new-patient-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 550px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Register New Patient</span>
+            <button onclick="toggleModal('new-patient-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="new-patient-form" onsubmit="submitNewPatient(event)">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Full Name *</label>
+                    <input type="text" id="modal-fullname" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Phone Number *</label>
+                    <input type="tel" id="modal-phone" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Date of Birth</label>
+                    <input type="date" id="modal-dob" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Gender</label>
+                    <select id="modal-gender" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <option value="">Select Gender</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Blood Group</label>
+                    <input type="text" id="modal-blood" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="O+">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Known Allergies</label>
+                    <input type="text" id="modal-allergies" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="Penicillin, Peanuts...">
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('new-patient-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Save Record <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleModal(modalId, show) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = show ? "flex" : "none";
+}
+
+function filterPatients() {
+    const query = document.getElementById("search-input").value.toLowerCase();
+    const rows = document.querySelectorAll(".patient-row");
+    
+    rows.forEach(row => {
+        const name = row.querySelector(".patient-name").innerText.toLowerCase();
+        const phone = row.querySelector(".patient-phone").innerText.toLowerCase();
+        
+        if (name.includes(query) || phone.includes(query)) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+        }
+    });
+}
+
+async function submitNewPatient(event) {
+    event.preventDefault();
+    const full_name = document.getElementById("modal-fullname").value;
+    const phone = document.getElementById("modal-phone").value;
+    const dobVal = document.getElementById("modal-dob").value;
+    const date_of_birth = dobVal ? dobVal : null;
+    const genderVal = document.getElementById("modal-gender").value;
+    const gender = genderVal ? genderVal : null;
+    const blood_group = document.getElementById("modal-blood").value || null;
+    const known_allergies = document.getElementById("modal-allergies").value || null;
+    
+    try {
+        const response = await fetch("/api/v1/patients", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ full_name, phone, date_of_birth, gender, blood_group, known_allergies })
+        });
+        
+        if (response.ok) {
+            alert("Patient registered successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Registration failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error registering patient.");
+    }
+}
+</script>
+{% endblock %}

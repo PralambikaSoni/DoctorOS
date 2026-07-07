@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice Detail - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1>Invoice Details</h1>
+    <p style="color: var(--color-text-muted);">Invoice index: <strong>{{ invoice.invoice_number or 'INV-DRAFT' }}</strong></p>
+</div>
+
+<div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); max-width: 750px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--color-border); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <h4 style="margin-bottom: 0.25rem; color: var(--color-primary);">Patient Information</h4>
+            <strong>{{ invoice.patient.full_name }}</strong>
+            <p style="font-size: 0.85rem; color: var(--color-text-muted);">Phone: {{ invoice.patient.phone }}</p>
+        </div>
+        <div style="text-align: right;">
+            <h4 style="margin-bottom: 0.25rem; color: var(--color-primary);">Status Summary</h4>
+            <span class="badge" style="background: var(--color-secondary-light); color: var(--color-secondary); padding: 0.3rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 700; text-transform: uppercase;">
+                {{ invoice.status.value }}
+            </span>
+        </div>
+    </div>
+    
+    <!-- Invoice Items Table -->
+    <table style="width: 100%; border-collapse: collapse; text-align: left; margin-bottom: 2rem;">
+        <thead>
+            <tr style="border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 0.9rem;">
+                <th style="padding: 0.5rem 0;">Item Description</th>
+                <th style="padding: 0.5rem 0;">Qty</th>
+                <th style="padding: 0.5rem 0;">Unit Price</th>
+                <th style="padding: 0.5rem 0; text-align: right;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in invoice.items %}
+                <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                    <td style="padding: 0.75rem 0;">{{ item.description }}</td>
+                    <td style="padding: 0.75rem 0;">{{ item.quantity }}</td>
+                    <td style="padding: 0.75rem 0;">₹{{ item.unit_price }}</td>
+                    <td style="padding: 0.75rem 0; text-align: right; font-weight: 600;">₹{{ item.total_price }}</td>
+                </tr>
+            {% endfor %}
+            <tr style="font-size: 1rem; font-weight: 700; color: var(--color-primary);">
+                <td colspan="3" style="padding: 1.5rem 0 0.5rem 0; text-align: right;">Grand Total:</td>
+                <td style="padding: 1.5rem 0 0.5rem 0; text-align: right;">₹{{ invoice.total }}</td>
+            </tr>
+            <tr style="font-size: 0.95rem; font-weight: 600; color: var(--color-success);">
+                <td colspan="3" style="padding: 0.25rem 0; text-align: right;">Amount Paid:</td>
+                <td style="padding: 0.25rem 0; text-align: right;">₹{{ invoice.amount_paid }}</td>
+            </tr>
+            <tr style="font-size: 1.05rem; font-weight: 700; color: var(--color-danger);">
+                <td colspan="3" style="padding: 0.25rem 0; text-align: right;">Balance Due:</td>
+                <td style="padding: 0.25rem 0; text-align: right;">₹{{ invoice.total - invoice.amount_paid }}</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div style="display: flex; gap: 1rem; justify-content: center; border-top: 1px solid var(--color-border); padding-top: 1.5rem;">
+        {% if invoice.status.value == 'draft' %}
+            <button onclick="issueInvoice()" class="btn btn-secondary">
+                Issue Invoice <i class="fa-solid fa-file-export" style="margin-left: 0.5rem;"></i>
+            </button>
+        {% else %}
+            <a href="/api/v1/billing/invoices/{{ invoice.id }}/pdf" class="btn btn-primary" target="_blank">
+                Print Invoice PDF <i class="fa-solid fa-file-pdf" style="margin-left: 0.5rem;"></i>
+            </a>
+            
+            {% if invoice.status.value != 'paid' %}
+                <button onclick="toggleModal('pay-modal', true)" class="btn btn-secondary">
+                    Record Payment <i class="fa-solid fa-cash-register" style="margin-left: 0.5rem;"></i>
+                </button>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div id="pay-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 450px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Record Offline Payment</span>
+            <button onclick="toggleModal('pay-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="pay-form" onsubmit="submitPayment(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Amount Received (₹) *</label>
+                <input type="number" step="0.01" id="pay-amount" required value="{{ invoice.total - invoice.amount_paid }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Payment Method *</label>
+                <select id="pay-method" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    <option value="cash">Cash</option>
+                    <option value="upi">UPI</option>
+                    <option value="card">Card</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Reference / Notes</label>
+                <input type="text" id="pay-ref" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="Txn ID, cash memo code...">
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('pay-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Submit Payment <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleModal(modalId, show) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = show ? "flex" : "none";
+}
+
+async function issueInvoice() {
+    const inv_id = {{ invoice.id }};
+    try {
+        const response = await fetch(`/api/v1/billing/invoices/${inv_id}/issue`, {
+            method: "POST"
+        });
+        
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Error issuing invoice: " + (err.detail || "Request failed."));
+        }
+    } catch (e) {
+        alert("Unexpected error issuing invoice.");
+    }
+}
+
+async function submitPayment(event) {
+    event.preventDefault();
+    const amount = parseFloat(document.getElementById("pay-amount").value);
+    const payment_method = document.getElementById("pay-method").value;
+    const reference_notes = document.getElementById("pay-ref").value || null;
+    const inv_id = {{ invoice.id }};
+    
+    try {
+        const response = await fetch(`/api/v1/billing/invoices/${inv_id}/payments`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ amount, payment_method, reference_notes })
+        });
+        
+        if (response.ok) {
+            alert("Payment recorded successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Payment registration failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error submitting payment.");
+    }
+}
+</script>
+{% endblock %}

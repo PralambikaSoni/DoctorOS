@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Login - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="login-wrapper animate-fade-in" style="max-width: 400px; margin: 4rem auto; background: var(--color-card-bg); padding: 2.5rem; border-radius: var(--radius-lg); border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 style="border-bottom: none; padding-bottom: 0; color: var(--color-primary); font-size: 1.85rem; font-family: 'Montserrat', sans-serif;">Welcome Back</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.9rem;">Sign in to access your clinic workspace</p>
+    </div>
+    
+    <div id="alert-container" style="display: none; margin-bottom: 1.5rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 500;"></div>
+    
+    <form id="login-form" onsubmit="handleLogin(event)">
+        <div style="margin-bottom: 1.25rem;">
+            <label for="email" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; color: var(--color-text-main);">Email Address</label>
+            <input type="email" id="email" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="email@doctoros.com">
+        </div>
+        
+        <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <label for="password" style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Password</label>
+                <span style="font-size: 0.8rem; color: var(--color-text-muted);">Contact clinic admin to reset</span>
+            </div>
+            <input type="password" id="password" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="••••••••">
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-size: 1rem; margin-bottom: 1rem;">
+            Log In <i class="fa-solid fa-right-to-bracket" style="margin-left: 0.5rem;"></i>
+        </button>
+    </form>
+    
+    <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--color-text-muted);">
+        New Patient? <a href="/register" style="color: var(--color-secondary); font-weight: 600;">Register Here</a>
+    </div>
+</div>
+
+<script>
+async function handleLogin(event) {
+    event.preventDefault();
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const alertContainer = document.getElementById("alert-container");
+    
+    alertContainer.style.display = "none";
+    
+    try {
+        const response = await fetch("/api/v1/auth/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            // Cookies for access_token and refresh_token are set automatically by the backend router.
+            // On success, redirect to the centralized dashboard router
+            window.location.href = "/dashboard";
+        } else {
+            const errData = await response.json();
+            alertContainer.style.display = "block";
+            alertContainer.style.background = "#fee2e2";
+            alertContainer.style.color = "var(--color-danger)";
+            alertContainer.style.border = "1px solid #fca5a5";
+            alertContainer.innerText = errData.detail || "Authentication failed. Please verify credentials.";
+        }
+    } catch (err) {
+        alertContainer.style.display = "block";
+        alertContainer.style.background = "#fee2e2";
+        alertContainer.style.color = "var(--color-danger)";
+        alertContainer.style.border = "1px solid #fca5a5";
+        alertContainer.innerText = "An unexpected error occurred. Please try again.";
+    }
+}
+</script>
+{% endblock %}

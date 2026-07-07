@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & Maintenance - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1>System Maintenance & Settings</h1>
+    <p style="color: var(--color-text-muted);">Manage clinic profiles, backup operations, and check system logs</p>
+</div>
+
+<div class="settings-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem;">
+    <!-- Clinic Settings Profile -->
+    <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary);"><i class="fa-solid fa-clinic-medical"></i> Clinic Profile</h3>
+        
+        <form id="clinic-profile-form" onsubmit="updateClinicProfile(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Clinic Name *</label>
+                <input type="text" id="clinic-name" required value="{{ clinic.name }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Opening Time</label>
+                    <input type="time" id="clinic-open" value="{{ clinic.opening_time.strftime('%H:%M') if clinic.opening_time else '09:00' }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Closing Time</label>
+                    <input type="time" id="clinic-close" value="{{ clinic.closing_time.strftime('%H:%M') if clinic.closing_time else '17:00' }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Physical Address</label>
+                <textarea id="clinic-address" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 80px;">{{ clinic.address or '' }}</textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-secondary" style="width: 100%;"><i class="fa-solid fa-save"></i> Save Clinic Details</button>
+        </form>
+    </div>
+    
+    <!-- System Backups -->
+    <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-secondary); display: flex; justify-content: space-between; align-items: center;">
+                <span><i class="fa-solid fa-database"></i> Database Snapshots</span>
+                <button onclick="triggerBackup()" class="btn" style="padding: 0.3rem 0.75rem; font-size: 0.8rem; background: var(--color-secondary-light); color: var(--color-secondary);"><i class="fa-solid fa-download"></i> Backup Now</button>
+            </h3>
+            
+            <div style="max-height: 230px; overflow-y: auto;">
+                {% if backups %}
+                    <ul style="list-style: none; line-height: 2;">
+                        {% for b in backups %}
+                            <li style="border-bottom: 1px dashed var(--color-border); padding: 0.4rem 0; display: flex; justify-content: space-between; font-size: 0.9rem;">
+                                <strong style="font-family: monospace;">{{ b.filename }}</strong>
+                                <span style="color: var(--color-text-muted);">{{ (b.size_bytes / 1024) | round(1) }} KB</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p style="text-align: center; color: var(--color-text-muted); padding: 2rem 0; font-size: 0.9rem;">No manual database backups registered yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Audit Logs -->
+<div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+    <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-list-check" style="color: var(--color-primary);"></i> System Audit Log Trail</h3>
+    
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--color-border); color: var(--color-text-muted);">
+                <th style="padding: 0.5rem 0.75rem;">Timestamp</th>
+                <th style="padding: 0.5rem 0.75rem;">Operator ID</th>
+                <th style="padding: 0.5rem 0.75rem;">Action</th>
+                <th style="padding: 0.5rem 0.75rem;">Resource</th>
+                <th style="padding: 0.5rem 0.75rem;">Metadata details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in recent_logs %}
+                <tr style="border-bottom: 1px solid var(--color-border);">
+                    <td style="padding: 0.75rem; font-family: monospace;">{{ log.performed_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td style="padding: 0.75rem;">U-{{ log.user_id }}</td>
+                    <td style="padding: 0.75rem; font-weight: 600; color: var(--color-primary);">{{ log.action }}</td>
+                    <td style="padding: 0.75rem; font-family: monospace;">{{ log.entity_type }} ({{ log.entity_id }})</td>
+                    <td style="padding: 0.75rem; font-size: 0.85rem; color: var(--color-text-muted);">{{ log.details }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+async function updateClinicProfile(event) {
+    event.preventDefault();
+    const name = document.getElementById("clinic-name").value;
+    const openVal = document.getElementById("clinic-open").value;
+    const opening_time = openVal ? openVal + ":00" : null;
+    const closeVal = document.getElementById("clinic-close").value;
+    const closing_time = closeVal ? closeVal + ":00" : null;
+    const address = document.getElementById("clinic-address").value || null;
+    
+    try {
+        const response = await fetch("/api/v1/clinic/profile", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name, opening_time, closing_time, address })
+        });
+        
+        if (response.ok) {
+            alert("Clinic profile updated successfully!");
+            window.location.reload();
+        } else {
+            alert("Failed to save profile changes.");
+        }
+    } catch (e) {
+        alert("Unexpected error updating clinic profile.");
+    }
+}
+
+async function triggerBackup() {
+    if (!confirm("Start database backup operation? This will record a snapshot in the backups directory.")) return;
+    
+    try {
+        const response = await fetch("/api/v1/system/backup", {
+            method: "POST"
+        });
+        
+        if (response.ok) {
+            alert("Database backup completed successfully!");
+            window.location.reload();
+        } else {
+            alert("Database backup operation failed.");
+        }
+    } catch (e) {
+        alert("Unexpected error triggering backup.");
+    }
+}
+</script>
+{% endblock %}

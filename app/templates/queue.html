@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Live Queue Board - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Live Queue Management</h1>
+        <p style="color: var(--color-text-muted);">View and advance waiting tokens</p>
+    </div>
+</div>
+
+<div class="queue-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 3rem;">
+    {% if queue %}
+        {% for token in queue %}
+            <div style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 2px solid var(--color-border-accent); box-shadow: var(--shadow-sm); text-align: center;">
+                <span style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--color-text-muted); display: block; margin-bottom: 0.5rem;">Token Number</span>
+                <strong style="font-size: 3rem; color: var(--color-primary); display: block; line-height: 1; margin-bottom: 0.5rem;">T-{{ token.token_number }}</strong>
+                <strong style="display: block; font-size: 1.1rem; margin-bottom: 1rem; color: var(--color-text-main);">{{ token.appointment.patient.full_name }}</strong>
+                
+                <span class="badge" style="background: var(--color-secondary-light); color: var(--color-secondary); padding: 0.3rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-bottom: 1rem;">
+                    {{ token.status.value }}
+                </span>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 0; color: var(--color-text-muted); background: var(--color-card-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border);">
+            <i class="fa-solid fa-people-arrows-left-right" style="font-size: 3rem; margin-bottom: 1rem; display: block; color: var(--color-border-accent);"></i>
+            <p style="font-weight: 500;">No active tokens in the queue board currently.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

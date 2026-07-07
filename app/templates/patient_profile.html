@@ -1,0 +1,515 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.full_name }} Profile - DoctorOS{% endblock %}
+
+{% block content %}
+<!-- Allergy Warning Banner -->
+{% if patient.known_allergies %}
+<div class="allergy-banner" style="background: #fef2f2; border: 1px solid #fca5a5; color: var(--color-danger); padding: 1rem 1.5rem; border-radius: var(--radius-md); margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
+    <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.5rem;"></i>
+    <div>
+        <strong style="display: block;">ALLERGY WARNING ALERT:</strong>
+        <span>Patient has registered allergies: <strong>{{ patient.known_allergies }}</strong></span>
+    </div>
+</div>
+{% endif %}
+
+<!-- Patient Header Card -->
+<div class="profile-header-card" style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); margin-bottom: 2.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2rem;">
+    <div>
+        <span style="background: var(--color-primary-light); color: var(--color-primary); padding: 0.25rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-bottom: 0.5rem;">Clinical Chart</span>
+        <h2 style="border-bottom: none; padding-bottom: 0; margin-bottom: 0.5rem; color: var(--color-primary); font-size: 2rem;">{{ patient.full_name }}</h2>
+        <div style="display: flex; gap: 1.5rem; font-size: 0.95rem; color: var(--color-text-muted);">
+            <span><i class="fa-solid fa-phone" style="margin-right: 0.4rem;"></i> {{ patient.phone }}</span>
+            <span><i class="fa-solid fa-cake-candles" style="margin-right: 0.4rem;"></i> DOB: {{ patient.date_of_birth.strftime('%d-%b-%Y') if patient.date_of_birth else '-' }}</span>
+            <span><i class="fa-solid fa-droplet" style="margin-right: 0.4rem; color: var(--color-danger);"></i> Blood: {{ patient.blood_group or '-' }}</span>
+        </div>
+    </div>
+    
+    <div>
+        <button onclick="toggleModal('book-appt-modal', true)" class="btn btn-secondary" style="margin-right: 0.5rem;"><i class="fa-solid fa-calendar-plus"></i> Book Appointment</button>
+    </div>
+</div>
+
+<!-- Tabs Control -->
+<div class="tabs-nav" style="display: flex; border-bottom: 2px solid var(--color-border); gap: 1.5rem; margin-bottom: 2rem;">
+    <button onclick="switchTab('overview-tab')" id="overview-tab-btn" class="tab-btn active" style="background: none; border: none; padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--color-primary); border-bottom: 2px solid var(--color-primary); margin-bottom: -2px;">Overview</button>
+    <button onclick="switchTab('medical-tab')" id="medical-tab-btn" class="tab-btn" style="background: none; border: none; padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--color-text-muted); margin-bottom: -2px;">Medical History</button>
+    <button onclick="switchTab('documents-tab')" id="documents-tab-btn" class="tab-btn" style="background: none; border: none; padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--color-text-muted); margin-bottom: -2px;">Documents Registry</button>
+</div>
+
+<!-- Tab Contents -->
+<!-- Overview Tab -->
+<div id="overview-tab-content" class="tab-content animate-fade-in">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <!-- Contact & Demographics Card -->
+        <div style="background: #ffffff; padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1.25rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <span><i class="fa-solid fa-address-card" style="color: var(--color-primary);"></i> Contact & Demographics</span>
+                <button onclick="toggleModal('edit-demographics-modal', true)" class="btn" style="padding: 0.2rem 0.6rem; font-size: 0.8rem; background: var(--color-primary-light); color: var(--color-primary); border: 1px solid transparent; font-weight: 600; border-radius: var(--radius-sm);"><i class="fa-solid fa-user-pen"></i> Edit</button>
+            </h4>
+            <table style="width: 100%; border-collapse: collapse; line-height: 2;">
+                <tbody>
+                    <tr>
+                        <td style="color: var(--color-text-muted); font-size: 0.9rem; width: 40%;">Height / Weight</td>
+                        <td><strong>{{ patient.height_cm or '-' }} cm / {{ patient.weight_kg or '-' }} kg</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--color-text-muted); font-size: 0.9rem;">Email Address</td>
+                        <td><strong>{{ patient.email or '-' }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--color-text-muted); font-size: 0.9rem;">Physical Address</td>
+                        <td><strong>{{ patient.address or '-' }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--color-text-muted); font-size: 0.9rem;">Emergency Contact</td>
+                        <td><strong>{{ patient.emergency_contact_name or '-' }} ({{ patient.emergency_contact_phone or '-' }})</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Family Members Card -->
+        <div style="background: #ffffff; padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1.25rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <span><i class="fa-solid fa-people-group" style="color: var(--color-secondary);"></i> Dependent Family Members</span>
+                <button onclick="toggleModal('add-family-modal', true)" class="btn" style="padding: 0.2rem 0.6rem; font-size: 0.8rem; background: var(--color-secondary-light); color: var(--color-secondary);"><i class="fa-solid fa-plus"></i> Add</button>
+            </h4>
+            
+            {% if patient.family_members %}
+                <ul style="list-style: none; line-height: 2.2;">
+                    {% for fm in patient.family_members %}
+                        <li style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--color-border); padding: 0.25rem 0;">
+                            <strong>{{ fm.full_name }}</strong>
+                            <span style="color: var(--color-text-muted); font-size: 0.85rem; font-weight: 500; text-transform: uppercase;">{{ fm.relationship.value }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="text-align: center; color: var(--color-text-muted); padding: 2rem 0; font-size: 0.9rem;">No dependents registered for this patient.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Medical History Tab -->
+<div id="medical-tab-content" class="tab-content" style="display: none;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-notes-medical" style="margin-right: 0.5rem; color: var(--color-primary);"></i> Patient Visit History Chart</h3>
+        
+        {% if visits %}
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                {% for visit in visits %}
+                    <div style="border: 1px solid var(--color-border); padding: 1.5rem; border-radius: var(--radius-md); background: var(--color-accent-bg);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+                            <strong>Visit Date: {{ visit.visit_date.strftime('%d-%b-%Y') }}</strong>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <a href="/consultations/{{ visit.consultation_id }}" class="btn" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; background: var(--color-primary-light); color: var(--color-primary); font-weight: 600;"><i class="fa-solid fa-folder-open"></i> Chart</a>
+                                {% if visit.prescription_id %}
+                                    <a href="/api/v1/prescriptions/{{ visit.prescription_id }}/pdf" target="_blank" class="btn" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; background: var(--color-secondary-light); color: var(--color-secondary); font-weight: 600;"><i class="fa-solid fa-file-pdf"></i> Rx PDF</a>
+                                {% endif %}
+                                {% if visit.invoice_id %}
+                                    <a href="/billing/{{ visit.invoice_id }}" class="btn" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; background: #f1f5f9; color: var(--color-text-main); border: 1px solid var(--color-border); font-weight: 600;"><i class="fa-solid fa-file-invoice-dollar"></i> Bill</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <p style="margin-bottom: 0.5rem;"><strong>Chief Complaint:</strong> {{ visit.chief_complaint or '-' }}</p>
+                        <p style="margin-bottom: 0.5rem;"><strong>Primary Diagnosis:</strong> <strong style="color: var(--color-primary);">{{ visit.primary_diagnosis or '-' }}</strong></p>
+                        {% if visit.clinical_notes %}
+                            <p style="margin-bottom: 0.5rem; font-size: 0.9rem; font-style: italic;"><strong>Clinical Notes:</strong> {{ visit.clinical_notes }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="text-align: center; color: var(--color-text-muted); padding: 3rem 0;">No completed consultation records found in clinical history.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Documents Tab -->
+<div id="documents-tab-content" class="tab-content" style="display: none;">
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+        <!-- Files List -->
+        <div style="background: #ffffff; padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1.25rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-folder-open" style="color: var(--color-primary);"></i> Uploaded Scan Scans & External Reports</h4>
+            {% if documents %}
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 0.85rem;">
+                            <th style="padding: 0.5rem 0;">Document Name</th>
+                            <th style="padding: 0.5rem 0;">Category</th>
+                            <th style="padding: 0.5rem 0; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in documents %}
+                            <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                                <td style="padding: 0.75rem 0; font-weight: 600;">
+                                    <a href="/api/v1/files/{{ doc.id }}" target="_blank" style="color: var(--color-primary);"><i class="fa-solid fa-file-pdf"></i> {{ doc.file_name }}</a>
+                                </td>
+                                <td style="padding: 0.75rem 0;">
+                                    <span class="badge" style="background: var(--color-secondary-light); color: var(--color-secondary); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.75rem; text-transform: uppercase;">{{ doc.category.value }}</span>
+                                </td>
+                                <td style="padding: 0.75rem 0; text-align: right;">
+                                    <button onclick="deleteDocument({{ doc.id }})" class="btn" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; background: #fee2e2; color: var(--color-danger); border: none; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p style="text-align: center; color: var(--color-text-muted); padding: 2rem 0; font-size: 0.9rem;">No documents uploaded for this patient chart.</p>
+            {% endif %}
+        </div>
+        
+        <!-- Upload Form -->
+        <div style="background: #ffffff; padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); align-self: flex-start;">
+            <h4 style="margin-bottom: 1.25rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-cloud-arrow-up" style="color: var(--color-secondary);"></i> Upload File</h4>
+            <form id="doc-upload-form" onsubmit="handleDocUpload(event)">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Select Category *</label>
+                    <select id="doc-category" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <option value="lab_report">Lab Scan/Report</option>
+                        <option value="prescription_external">External Prescription</option>
+                        <option value="other">Medical History / Other</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Choose File *</label>
+                    <input type="file" id="doc-file" required style="width: 100%;">
+                </div>
+                <button type="submit" class="btn btn-secondary" style="width: 100%;"><i class="fa-solid fa-upload"></i> Upload</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Family Member Modal -->
+<div id="add-family-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 480px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Add Family Dependent</span>
+            <button onclick="toggleModal('add-family-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="add-family-form" onsubmit="submitFamilyMember(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Full Name *</label>
+                <input type="text" id="fm-name" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Relationship *</label>
+                <select id="fm-relation" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    <option value="spouse">Spouse</option>
+                    <option value="child">Child</option>
+                    <option value="parent">Parent</option>
+                    <option value="sibling">Sibling</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('add-family-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Save Dependent <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Book Appointment Modal -->
+<div id="book-appt-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 480px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Book Appointment</span>
+            <button onclick="toggleModal('book-appt-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="book-appt-form" onsubmit="submitAppointment(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Date *</label>
+                <input type="date" id="appt-date" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Time Slot *</label>
+                <input type="time" id="appt-time" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Reason for Visit</label>
+                <textarea id="appt-reason" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 80px;" placeholder="Regular checkup, fever, consultations..."></textarea>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('book-appt-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Booking <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Demographics Modal -->
+<div id="edit-demographics-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Edit Demographics & Profile</span>
+            <button onclick="toggleModal('edit-demographics-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="edit-demographics-form" onsubmit="submitEditDemographics(event)">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Full Name *</label>
+                    <input type="text" id="edit-fullname" value="{{ patient.full_name or '' }}" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Phone Number *</label>
+                    <input type="tel" id="edit-phone" value="{{ patient.phone or '' }}" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Email Address</label>
+                    <input type="email" id="edit-email" value="{{ patient.email or '' }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Date of Birth</label>
+                    <input type="date" id="edit-dob" value="{{ patient.date_of_birth.strftime('%Y-%m-%d') if patient.date_of_birth else '' }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Gender</label>
+                    <select id="edit-gender" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <option value="unspecified" {% if not patient.gender or patient.gender.value == 'unspecified' %}selected{% endif %}>Unspecified</option>
+                        <option value="male" {% if patient.gender and patient.gender.value == 'male' %}selected{% endif %}>Male</option>
+                        <option value="female" {% if patient.gender and patient.gender.value == 'female' %}selected{% endif %}>Female</option>
+                        <option value="other" {% if patient.gender and patient.gender.value == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Blood Group</label>
+                    <input type="text" id="edit-blood" value="{{ patient.blood_group or '' }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="O+">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Height (cm)</label>
+                    <input type="text" id="edit-height" value="{{ patient.height_cm or '' }}" placeholder="175" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Weight (kg)</label>
+                    <input type="text" id="edit-weight" value="{{ patient.weight_kg or '' }}" placeholder="70" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Emergency Contact Name</label>
+                    <input type="text" id="edit-emg-name" value="{{ patient.emergency_contact_name or '' }}" placeholder="Name" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Emergency Contact Phone</label>
+                    <input type="tel" id="edit-emg-phone" value="{{ patient.emergency_contact_phone or '' }}" placeholder="Phone" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Physical Address</label>
+                <textarea id="edit-address" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 60px;">{{ patient.address or '' }}</textarea>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Known Allergies</label>
+                <textarea id="edit-allergies" placeholder="Penicillin, peanuts..." style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 60px;">{{ patient.known_allergies or '' }}</textarea>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('edit-demographics-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Save Changes <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function switchTab(tabId) {
+    document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
+    document.querySelectorAll(".tab-btn").forEach(el => {
+        el.classList.remove("active");
+        el.style.color = "var(--color-text-muted)";
+        el.style.borderBottom = "none";
+    });
+    
+    document.getElementById(tabId + "-content").style.display = "block";
+    const btn = document.getElementById(tabId + "-btn");
+    btn.classList.add("active");
+    btn.style.color = "var(--color-primary)";
+    btn.style.borderBottom = "2px solid var(--color-primary)";
+}
+
+function toggleModal(modalId, show) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = show ? "flex" : "none";
+}
+
+async function submitFamilyMember(event) {
+    event.preventDefault();
+    const full_name = document.getElementById("fm-name").value;
+    const relationship = document.getElementById("fm-relation").value;
+    const primary_patient_id = {{ patient.id }};
+    
+    try {
+        const response = await fetch(`/api/v1/patients/${primary_patient_id}/family-members`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ full_name, relationship })
+        });
+        
+        if (response.ok) {
+            alert("Family dependent registered successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Failed to add dependent: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error adding family dependent.");
+    }
+}
+
+async function submitAppointment(event) {
+    event.preventDefault();
+    const appointment_date = document.getElementById("appt-date").value;
+    const appointment_time = document.getElementById("appt-time").value + ":00";
+    const reason_for_visit = document.getElementById("appt-reason").value || null;
+    const patient_id = {{ patient.id }};
+    
+    try {
+        const response = await fetch("/api/v1/appointments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ patient_id, appointment_date, appointment_time, reason_for_visit, source: "receptionist" })
+        });
+        
+        if (response.ok) {
+            alert("Appointment created successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Booking failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error booking appointment.");
+    }
+}
+
+async function handleDocUpload(event) {
+    event.preventDefault();
+    const category = document.getElementById("doc-category").value;
+    const fileInput = document.getElementById("doc-file");
+    const file = fileInput.files[0];
+    const patient_id = {{ patient.id }};
+    
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    try {
+        const response = await fetch(`/api/v1/patients/${patient_id}/documents?category=${category}`, {
+            method: "POST",
+            body: formData
+        });
+        
+        if (response.ok) {
+            alert("Document uploaded successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Upload failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error uploading document.");
+    }
+}
+
+async function deleteDocument(docId) {
+    if (!confirm("Are you sure you want to delete this document permanently?")) return;
+    
+    const patient_id = parseInt("{{ patient.id }}");
+    try {
+        const response = await fetch(`/api/v1/patients/${patient_id}/documents/${docId}`, {
+            method: "DELETE"
+        });
+        
+        if (response.ok) {
+            alert("Document deleted successfully!");
+            window.location.reload();
+        } else {
+            alert("Failed to delete document.");
+        }
+    } catch (e) {
+        alert("Unexpected error deleting document.");
+    }
+}
+
+async function submitEditDemographics(event) {
+    event.preventDefault();
+    const full_name = document.getElementById("edit-fullname").value;
+    const phone = document.getElementById("edit-phone").value;
+    const email = document.getElementById("edit-email").value || null;
+    const date_of_birth = document.getElementById("edit-dob").value || null;
+    const gender = document.getElementById("edit-gender").value || null;
+    const blood_group = document.getElementById("edit-blood").value || null;
+    const height_cm = document.getElementById("edit-height").value || null;
+    const weight_kg = document.getElementById("edit-weight").value || null;
+    const emergency_contact_name = document.getElementById("edit-emg-name").value || null;
+    const emergency_contact_phone = document.getElementById("edit-emg-phone").value || null;
+    const address = document.getElementById("edit-address").value || null;
+    const known_allergies = document.getElementById("edit-allergies").value || null;
+    
+    const patient_id = parseInt("{{ patient.id }}");
+    
+    try {
+        const response = await fetch(`/api/v1/patients/${patient_id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                full_name,
+                phone,
+                email,
+                date_of_birth,
+                gender,
+                blood_group,
+                height_cm,
+                weight_kg,
+                emergency_contact_name,
+                emergency_contact_phone,
+                address,
+                known_allergies
+            })
+        });
+        
+        if (response.ok) {
+            alert("Patient demographics updated successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Update failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error updating demographics.");
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Consultation Workspace - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1 style="margin-bottom: 0.25rem;">Consultation Workspace</h1>
+    <p style="color: var(--color-text-muted);">Patient: <strong>{{ patient.full_name }}</strong> (Age: {{ patient.age_display or '-' }} | Phone: {{ patient.phone }})</p>
+</div>
+
+<div class="consultation-grid" style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+    <!-- Patient Clinical Sidebar -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary);"><i class="fa-solid fa-notes-medical"></i> Clinical Baseline</h4>
+            <table style="width: 100%; border-collapse: collapse; line-height: 2; font-size: 0.95rem;">
+                <tbody>
+                    <tr>
+                        <td style="color: var(--color-text-muted);">Blood Group</td>
+                        <td><strong>{{ patient.blood_group or '-' }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--color-text-muted);">Height</td>
+                        <td><strong>{{ patient.height_cm or '-' }} cm</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--color-text-muted);">Weight</td>
+                        <td><strong>{{ patient.weight_kg or '-' }} kg</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        {% if patient.known_allergies %}
+            <div style="background: #fef2f2; border: 1px solid #fca5a5; padding: 1.25rem; border-radius: var(--radius-md); color: var(--color-danger);">
+                <strong style="display: block; margin-bottom: 0.25rem;"><i class="fa-solid fa-triangle-exclamation"></i> Allergies Warning:</strong>
+                <span>{{ patient.known_allergies }}</span>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Active Form Workspace -->
+    <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-file-medical" style="color: var(--color-secondary);"></i> Active Session Notes</h3>
+        
+        <form id="consultation-form" onsubmit="completeConsultation(event)">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">BP (mmHg)</label>
+                    <input type="text" id="vitals-bp" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="120/80">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Temp (°F)</label>
+                    <input type="text" id="vitals-temp" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="98.6">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Weight (kg)</label>
+                    <input type="text" id="vitals-weight" value="{{ patient.weight_kg or '' }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Chief Complaint *</label>
+                <textarea id="chief-complaint" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 80px;" placeholder="Describe primary symptoms..."></textarea>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Clinical Examination Notes</label>
+                <textarea id="clinical-notes" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 100px;" placeholder="Physical exam observations, systemic review notes..."></textarea>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem; border-top: 1px solid var(--color-border); padding-top: 1.5rem;">
+                <h4 style="margin-bottom: 1rem;"><i class="fa-solid fa-virus" style="color: var(--color-danger);"></i> Diagnosis *</h4>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <input type="text" id="primary-diagnosis" required style="flex: 1; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="Primary Diagnosis Text (e.g. Acute Migraine)...">
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1.5rem;">
+                <button type="submit" class="btn btn-secondary">Complete Consultation <i class="fa-solid fa-circle-check" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+async function completeConsultation(event) {
+    event.preventDefault();
+    const chief_complaint = document.getElementById("chief-complaint").value;
+    const clinical_notes = document.getElementById("clinical-notes").value || null;
+    const vitals_bp = document.getElementById("vitals-bp").value || null;
+    const vitals_temperature = document.getElementById("vitals-temp").value || null;
+    const vitals_weight = document.getElementById("vitals-weight").value || null;
+    const primary_diag = document.getElementById("primary-diagnosis").value;
+    const consultation_id = {{ consultation.id }};
+    
+    try {
+        // 1. Submit consultation draft updates
+        const updateResponse = await fetch(`/api/v1/consultations/${consultation_id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ chief_complaint, clinical_notes, vitals_bp, vitals_temperature, vitals_weight })
+        });
+        
+        if (!updateResponse.ok) {
+            const err = await updateResponse.json();
+            alert("Failed to save consultation details: " + (err.detail || "Request error."));
+            return;
+        }
+        
+        # 2. Add primary diagnosis
+        const diagResponse = await fetch(`/api/v1/consultations/${consultation_id}/diagnoses`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ diagnosis_text: primary_diag, is_primary: true })
+        });
+        
+        if (!diagResponse.ok) {
+            const err = await diagResponse.json();
+            alert("Failed to add diagnosis: " + (err.detail || "Request error."));
+            return;
+        }
+        
+        # 3. Complete consultation
+        const completeResponse = await fetch(`/api/v1/consultations/${consultation_id}/complete`, {
+            method: "POST"
+        });
+        
+        if (completeResponse.ok) {
+            alert("Consultation finalized successfully!");
+            window.location.href = "/doctor/dashboard";
+        } else {
+            const err = await completeResponse.json();
+            alert("Failed to finalize consultation: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error finalizing session.");
+    }
+}
+</script>
+{% endblock %}

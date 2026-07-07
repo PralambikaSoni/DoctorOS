@@ -1,0 +1,538 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Portal - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1 style="margin-bottom: 0.25rem;">Patient Portal</h1>
+    <p style="color: var(--color-text-muted);">Manage your bookings and medical records. Account: <strong>{{ dash_data.patient_name }}</strong></p>
+</div>
+
+<div class="portal-grid" style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+    <!-- Left Area (Tabs + Panels) -->
+    <div>
+    <!-- Tabs Control -->
+    <div class="tabs-nav" style="display: flex; border-bottom: 2px solid var(--color-border); gap: 1.5rem; margin-bottom: 2rem;">
+        <button onclick="switchTab('medical-tab')" id="medical-tab-btn" class="tab-btn active" style="background: none; border: none; padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--color-primary); border-bottom: 2px solid var(--color-primary); margin-bottom: -2px;">Visit Records & Scans</button>
+        <button onclick="switchTab('billing-tab')" id="billing-tab-btn" class="tab-btn" style="background: none; border: none; padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--color-text-muted); margin-bottom: -2px;">Pending Bills</button>
+        <button onclick="switchTab('profile-tab')" id="profile-tab-btn" class="tab-btn" style="background: none; border: none; padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--color-text-muted); margin-bottom: -2px;">My Profile Details</button>
+    </div>
+
+    <!-- Medical Tab (Visits & Scans) -->
+    <div id="medical-tab-content" class="tab-content animate-fade-in">
+        <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary);"><i class="fa-solid fa-hospital-user"></i> My Visit Records</h3>
+            
+            {% if dash_data.visits %}
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    {% for visit in dash_data.visits %}
+                        <div style="border: 1px solid var(--color-border); padding: 1.25rem; border-radius: var(--radius-md); background: var(--color-accent-bg);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--color-border); padding-bottom: 0.4rem; margin-bottom: 0.75rem;">
+                                <strong>Date: {{ visit.visit_date.strftime('%d-%b-%Y') }}</strong>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    {% if visit.prescription_id %}
+                                        <a href="/api/v1/prescriptions/{{ visit.prescription_id }}/pdf" target="_blank" class="btn" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; background: var(--color-secondary-light); color: var(--color-secondary); font-weight: 600;"><i class="fa-solid fa-file-pdf"></i> Download Rx</a>
+                                    {% endif %}
+                                    {% if visit.invoice_id %}
+                                        <a href="/api/v1/billing/invoices/{{ visit.invoice_id }}/pdf" target="_blank" class="btn" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; background: var(--color-primary-light); color: var(--color-primary); font-weight: 600;"><i class="fa-solid fa-file-invoice-dollar"></i> Download Invoice</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <p style="margin-bottom: 0.4rem; font-size: 0.95rem;"><strong>Diagnosis:</strong> <strong style="color: var(--color-primary);">{{ visit.primary_diagnosis or 'Completed' }}</strong></p>
+                            
+                            {% if visit.medicines %}
+                                <div style="margin-top: 0.75rem; background: #ffffff; padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+                                    <strong style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.25rem;">PRESCRIBED MEDICINES:</strong>
+                                    <ul style="list-style: square; padding-left: 1.25rem; font-size: 0.9rem;">
+                                        {% for med in visit.medicines %}
+                                            <li>{{ med.name }} - {{ med.dosage }} ({{ med.duration_days }} days)</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="text-align: center; color: var(--color-text-muted); padding: 3rem 0;">No clinic visit records found on your portal profile.</p>
+            {% endif %}
+            
+            <div style="border-top: 2px solid var(--color-border); margin-top: 2.5rem; padding-top: 2rem;">
+                <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary); display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fa-solid fa-folder-open"></i> My Uploaded Scan Scans & External History</span>
+                    <button onclick="toggleModal('upload-doc-modal', true)" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Document</button>
+                </h3>
+                
+                {% if documents %}
+                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 0.85rem;">
+                                <th style="padding: 0.5rem 0;">Document Name</th>
+                                <th style="padding: 0.5rem 0; text-align: right;">Category</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in documents %}
+                                <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                                    <td style="padding: 0.75rem 0; font-weight: 600;">
+                                        <a href="/api/v1/files/{{ doc.id }}" target="_blank" style="color: var(--color-primary);"><i class="fa-solid fa-file-pdf"></i> {{ doc.file_name }}</a>
+                                    </td>
+                                    <td style="padding: 0.75rem 0; text-align: right;">
+                                        <span class="badge" style="background: var(--color-secondary-light); color: var(--color-secondary); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.75rem; text-transform: uppercase;">{{ doc.category.value }}</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p style="text-align: center; color: var(--color-text-muted); padding: 2rem 0; font-size: 0.9rem;">No documents uploaded to your portal profile yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Billing Tab (Pending Invoices) -->
+    <div id="billing-tab-content" class="tab-content" style="display: none;">
+        <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary);"><i class="fa-solid fa-file-invoice-dollar"></i> My Outstanding Invoices</h3>
+            <div style="background: #fff8eb; border: 1px solid #ffeeba; color: #856404; padding: 0.75rem 1.25rem; border-radius: var(--radius-md); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                <i class="fa-solid fa-circle-info"></i> Note: Online payment is currently not enabled. Please clear pending balances in-person at the clinic receptionist desk.
+            </div>
+            {% if unpaid_invoices %}
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    {% for inv in unpaid_invoices %}
+                        <div style="border: 1px solid var(--color-border); padding: 1.25rem; border-radius: var(--radius-md); background: var(--color-accent-bg); display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong style="font-size: 1.05rem; color: var(--color-primary);">{{ inv.invoice_number }}</strong>
+                                <span style="font-size: 0.85rem; color: var(--color-text-muted); margin-left: 0.5rem;">Date: {{ inv.invoice_date.strftime('%d-%b-%Y') }}</span>
+                                <div style="margin-top: 0.5rem; font-size: 0.9rem; line-height: 1.5;">
+                                    <div>Subtotal: <strong>₹{{ inv.subtotal }}</strong></div>
+                                    {% if inv.discount > 0 %}
+                                        <div>Discount: <strong style="color: var(--color-success);">-₹{{ inv.discount }}</strong></div>
+                                    {% endif %}
+                                    {% if inv.tax > 0 %}
+                                        <div>Tax: <strong>₹{{ inv.tax }}</strong></div>
+                                    {% endif %}
+                                    <div style="font-size: 1rem; margin-top: 0.25rem;">Total Amount: <strong style="color: var(--color-primary);">₹{{ inv.total }}</strong></div>
+                                    {% if inv.amount_paid > 0 %}
+                                        <div style="color: var(--color-secondary);">Paid So Far: <strong>₹{{ inv.amount_paid }}</strong></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem;">
+                                <span class="badge" style="background: var(--color-warning); color: #ffffff; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem;">{{ inv.status.value }}</span>
+                                <a href="/api/v1/billing/invoices/{{ inv.id }}/pdf" target="_blank" class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; background: var(--color-primary-light); color: var(--color-primary); font-weight: 600;"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="text-align: center; color: var(--color-text-muted); padding: 3rem 0;">You have no outstanding or pending invoices. All bills are fully paid!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Profile Tab (My Profile Details) -->
+    <div id="profile-tab-content" class="tab-content" style="display: none;">
+        <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary);"><i class="fa-solid fa-user-gear"></i> My Profile Details</h3>
+            <div style="background: var(--color-accent-bg); border: 1px solid var(--color-border-accent); padding: 0.75rem 1.25rem; border-radius: var(--radius-md); font-size: 0.9rem; margin-bottom: 1.5rem; color: var(--color-text-muted);">
+                <i class="fa-solid fa-circle-exclamation" style="color: var(--color-secondary);"></i> Note: Official demographic records (Full Name, Date of Birth, Gender) can only be modified by clinic staff. Please contact the front desk to correct these values.
+            </div>
+            
+            <form id="profile-edit-form" onsubmit="submitProfileEdit(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-muted);">Full Name (Read-Only)</label>
+                        <input type="text" value="{{ patient.full_name }}" disabled style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: #f1f5f9; cursor: not-allowed;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-muted);">Date of Birth (Read-Only)</label>
+                        <input type="text" value="{{ patient.date_of_birth.strftime('%d-%b-%Y') if patient.date_of_birth else '-' }}" disabled style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: #f1f5f9; cursor: not-allowed;">
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-muted);">Gender (Read-Only)</label>
+                        <input type="text" value="{{ patient.gender or '-' }}" disabled style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: #f1f5f9; cursor: not-allowed;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Phone *</label>
+                        <input type="tel" id="prof-phone" value="{{ patient.phone or '' }}" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Email Address *</label>
+                    <input type="email" id="prof-email" value="{{ patient.email or '' }}" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Physical Address</label>
+                    <textarea id="prof-address" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 80px;">{{ patient.address or '' }}</textarea>
+                </div>
+
+                <h4 style="margin: 2rem 0 1rem 0; color: var(--color-secondary); border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-notes-medical"></i> Baseline Metrics & Health Details</h4>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Blood Group</label>
+                        <select id="prof-blood-group" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                            <option value="" {% if not patient.blood_group %}selected{% endif %}>Unknown</option>
+                            <option value="A+" {% if patient.blood_group == "A+" %}selected{% endif %}>A+</option>
+                            <option value="A-" {% if patient.blood_group == "A-" %}selected{% endif %}>A-</option>
+                            <option value="B+" {% if patient.blood_group == "B+" %}selected{% endif %}>B+</option>
+                            <option value="B-" {% if patient.blood_group == "B-" %}selected{% endif %}>B-</option>
+                            <option value="AB+" {% if patient.blood_group == "AB+" %}selected{% endif %}>AB+</option>
+                            <option value="AB-" {% if patient.blood_group == "AB-" %}selected{% endif %}>AB-</option>
+                            <option value="O+" {% if patient.blood_group == "O+" %}selected{% endif %}>O+</option>
+                            <option value="O-" {% if patient.blood_group == "O-" %}selected{% endif %}>O-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Height (cm)</label>
+                        <input type="text" id="prof-height" value="{{ patient.height_cm or '' }}" placeholder="e.g. 175" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Weight (kg)</label>
+                        <input type="text" id="prof-weight" value="{{ patient.weight_kg or '' }}" placeholder="e.g. 70" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Emergency Contact Name</label>
+                        <input type="text" id="prof-emg-name" value="{{ patient.emergency_contact_name or '' }}" placeholder="Contact Person Name" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Emergency Contact Phone</label>
+                        <input type="tel" id="prof-emg-phone" value="{{ patient.emergency_contact_phone or '' }}" placeholder="e.g. +91 9876543210" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Known Allergies</label>
+                    <textarea id="prof-allergies" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 80px;" placeholder="e.g. Penicillin, Peanuts, Pollen...">{{ patient.known_allergies or '' }}</textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-secondary" style="width: 100%;"><i class="fa-solid fa-save"></i> Save Profile Details</button>
+            </form>
+        </div>
+    </div>
+</div>
+    
+    <!-- Right Sidebar Quick Actions -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Appointments Card -->
+        <div style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-secondary); display: flex; justify-content: space-between; align-items: center;">
+                <span><i class="fa-solid fa-calendar-check"></i> My Appointments</span>
+                <button onclick="toggleModal('book-appt-modal', true)" class="btn" style="padding: 0.2rem 0.6rem; font-size: 0.8rem; background: var(--color-secondary-light); color: var(--color-secondary);"><i class="fa-solid fa-plus"></i> Book</button>
+            </h4>
+            
+            {% if upcoming %}
+                <ul style="list-style: none; line-height: 2;">
+                    {% for appt in upcoming %}
+                        <li style="border-bottom: 1px dashed var(--color-border); padding: 0.5rem 0;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <strong>{{ appt.appointment_date.strftime('%d-%b-%Y') }}</strong>
+                                <span style="font-size: 0.85rem; color: var(--color-primary); font-weight: 700;">{{ appt.appointment_time.strftime('%I:%M %p') }}</span>
+                            </div>
+                            <span style="font-size: 0.8rem; color: var(--color-text-muted);">Reason: {{ appt.reason_for_visit or 'General Consult' }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="text-align: center; color: var(--color-text-muted); padding: 1.5rem 0; font-size: 0.85rem;">No scheduled bookings.</p>
+            {% endif %}
+        </div>
+
+        <div style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-secondary);">My Baseline Metrics</h4>
+            <table style="width: 100%; border-collapse: collapse; line-height: 2; font-size: 0.9rem;">
+                <tbody>
+                    <tr>
+                        <td style="color: var(--color-text-muted);">Blood Group</td>
+                        <td><strong>{{ dash_data.blood_group or '-' }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--color-text-muted);">Known Allergies</td>
+                        <td><strong style="color: var(--color-danger);">{{ dash_data.known_allergies or 'None' }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Book Appointment Modal -->
+<div id="book-appt-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 450px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Self Book Appointment</span>
+            <button onclick="toggleModal('book-appt-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="book-appt-form" onsubmit="submitSelfAppointment(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Appointment Subject</label>
+                <div style="display: flex; gap: 1.5rem; margin-bottom: 0.5rem;">
+                    <label style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; cursor: pointer;">
+                        <input type="radio" name="subject_type" value="self" checked onchange="toggleFamilyDropdown(false)">
+                        Self
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.9rem; cursor: pointer;">
+                        <input type="radio" name="subject_type" value="family_member" onchange="toggleFamilyDropdown(true)">
+                        Family Member
+                    </label>
+                </div>
+                
+                <div id="family-member-selector" style="display: none; margin-top: 0.5rem;">
+                    <select id="appt-family-member-id" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <option value="">-- Choose Family Member --</option>
+                        {% for fm in family_members %}
+                            <option value="{{ fm.id }}">{{ fm.full_name }} ({{ fm.relationship }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Select Date *</label>
+                <input type="date" id="appt-date" required onchange="fetchTimeSlots()" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Select Time Slot *</label>
+                <select id="appt-time" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    <option value="">Select a date first...</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Reason for Consult</label>
+                <textarea id="appt-reason" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); height: 80px;" placeholder="Regular checkup, fever, stomach issues..."></textarea>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('book-appt-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Request Booking <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleModal(modalId, show) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = show ? "flex" : "none";
+}
+
+async function fetchTimeSlots() {
+    const dateVal = document.getElementById("appt-date").value;
+    const select = document.getElementById("appt-time");
+    select.innerHTML = '<option value="">Checking available slots...</option>';
+    
+    if (!dateVal) return;
+    
+    try {
+        const response = await fetch(`/api/v1/appointments/available-slots?date=${dateVal}`);
+        if (response.ok) {
+            const slots = await response.json();
+            if (slots.length > 0) {
+                select.innerHTML = slots.map(s => `<option value="${s}">${s}</option>`).join('');
+            } else {
+                select.innerHTML = '<option value="">No slots available for this day.</option>';
+            }
+        } else {
+            select.innerHTML = '<option value="">Failed to load time slots.</option>';
+        }
+    } catch (e) {
+        select.innerHTML = '<option value="">Error fetching time slots.</option>';
+    }
+}
+
+function toggleFamilyDropdown(show) {
+    const selector = document.getElementById("family-member-selector");
+    selector.style.display = show ? "block" : "none";
+    if (!show) {
+        document.getElementById("appt-family-member-id").value = "";
+    }
+}
+
+async function submitSelfAppointment(event) {
+    event.preventDefault();
+    const appointment_date = document.getElementById("appt-date").value;
+    const timeVal = document.getElementById("appt-time").value;
+    const appointment_time = timeVal ? timeVal + ":00" : null;
+    const reason_for_visit = document.getElementById("appt-reason").value || null;
+    const patient_id = parseInt("{{ patient_id }}");
+    
+    const subject_type = document.querySelector('input[name="subject_type"]:checked').value;
+    const family_member_id_val = document.getElementById("appt-family-member-id").value;
+    const family_member_id = subject_type === "family_member" ? (parseInt(family_member_id_val) || null) : null;
+    
+    if (subject_type === "family_member" && !family_member_id) {
+        alert("Please select a family member.");
+        return;
+    }
+    
+    if (!appointment_time) {
+        alert("Please select a valid time slot.");
+        return;
+    }
+    
+    try {
+        const response = await fetch("/api/v1/appointments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                patient_id,
+                appointment_date,
+                appointment_time,
+                reason_for_visit,
+                source: "patient_portal",
+                subject_type,
+                family_member_id
+            })
+        });
+        
+        if (response.ok) {
+            alert("Appointment booked successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Booking failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error booking appointment.");
+    }
+}
+
+async function handlePatientDocUpload(event) {
+    event.preventDefault();
+    const category = document.getElementById("pat-doc-category").value;
+    const fileInput = document.getElementById("pat-doc-file");
+    const file = fileInput.files[0];
+    const patient_id = parseInt("{{ patient_id }}");
+    
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    try {
+        const response = await fetch(`/api/v1/patients/${patient_id}/documents?category=${category}`, {
+            method: "POST",
+            body: formData
+        });
+        
+        if (response.ok) {
+            alert("Medical history document uploaded successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Upload failed: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error uploading document.");
+    }
+}
+
+function switchTab(tabId) {
+    // Hide all tab contents
+    document.querySelectorAll(".tab-content").forEach(el => {
+        el.style.display = "none";
+    });
+    // Remove active styling from buttons
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.remove("active");
+        btn.style.color = "var(--color-text-muted)";
+        btn.style.borderBottom = "none";
+    });
+    
+    // Show active tab content
+    document.getElementById(tabId + "-content").style.display = "block";
+    
+    // Style active button
+    const activeBtn = document.getElementById(tabId + "-btn");
+    activeBtn.classList.add("active");
+    activeBtn.style.color = "var(--color-primary)";
+    activeBtn.style.borderBottom = "2px solid var(--color-primary)";
+}
+
+async function submitProfileEdit(event) {
+    event.preventDefault();
+    const phone = document.getElementById("prof-phone").value;
+    const email = document.getElementById("prof-email").value;
+    const address = document.getElementById("prof-address").value || null;
+    const blood_group = document.getElementById("prof-blood-group").value || null;
+    const height_cm = document.getElementById("prof-height").value || null;
+    const weight_kg = document.getElementById("prof-weight").value || null;
+    const emergency_contact_name = document.getElementById("prof-emg-name").value || null;
+    const emergency_contact_phone = document.getElementById("prof-emg-phone").value || null;
+    const known_allergies = document.getElementById("prof-allergies").value || null;
+    
+    try {
+        const response = await fetch(`/api/v1/portal/profile`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                phone,
+                email,
+                address,
+                blood_group,
+                height_cm,
+                weight_kg,
+                emergency_contact_name,
+                emergency_contact_phone,
+                known_allergies
+            })
+        });
+        
+        if (response.ok) {
+            alert("Your profile and health metrics have been updated successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Failed to update profile: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error updating profile.");
+    }
+}
+</script>
+
+<!-- Upload Document Modal -->
+<div id="upload-doc-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 450px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Upload Medical Document</span>
+            <button onclick="toggleModal('upload-doc-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="pat-doc-upload-form" onsubmit="handlePatientDocUpload(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Category *</label>
+                <select id="pat-doc-category" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    <option value="other">Past Medical History / Reports</option>
+                    <option value="lab_report">Lab scans / Test reports</option>
+                    <option value="prescription_external">Prior Prescriptions</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Choose File *</label>
+                <input type="file" id="pat-doc-file" required style="width: 100%;">
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('upload-doc-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Upload file <i class="fa-solid fa-upload" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

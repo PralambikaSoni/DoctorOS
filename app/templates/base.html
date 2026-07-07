@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DoctorOS - Practice Management{% endblock %}</title>
+    
+    <!-- Meta tags for basic SEO -->
+    <meta name="description" content="{% block meta_description %}DoctorOS - Single-clinic Practice Management Platform{% endblock %}">
+    
+    <!-- Google Fonts - Inter & Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Header Navigation Bar -->
+    <nav class="navbar" id="navbar">
+        <div class="container navbar-container">
+            <a href="/" class="navbar-logo" id="nav-brand">
+                <i class="fa-solid fa-stethoscope"></i> Dr. AS Clinic
+            </a>
+            <ul class="navbar-links" id="nav-menu">
+                <li><a href="/" class="navbar-link">Home</a></li>
+                {% if current_user %}
+                    {% if current_user.role.value == 'admin' %}
+                        <li><a href="/admin/users" class="navbar-link">Users</a></li>
+                        <li><a href="/admin/settings" class="navbar-link">Settings</a></li>
+                    {% elif current_user.role.value == 'doctor' %}
+                        <li><a href="/doctor/dashboard" class="navbar-link">Dashboard</a></li>
+                        <li><a href="/doctor/consultations" class="navbar-link">Consultations</a></li>
+                    {% elif current_user.role.value == 'receptionist' %}
+                        <li><a href="/reception/dashboard" class="navbar-link">Dashboard</a></li>
+                        <li><a href="/patients" class="navbar-link">Patients</a></li>
+                    {% elif current_user.role.value == 'patient' %}
+                        <li><a href="/portal/dashboard" class="navbar-link">Portal</a></li>
+                    {% endif %}
+                    <li><a href="/auth/logout" class="navbar-link" id="nav-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                {% else %}
+                    <li><a href="/auth/login" class="navbar-link" id="nav-login">Login</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="animate-fade-in" style="min-height: 80vh; padding: 2rem 0;">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" id="main-footer">
+        <div class="container">
+            <div class="footer-logo">Dr. Anoop Sharma Clinic</div>
+            <p style="margin-bottom: 0.5rem; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6);">
+                BHMS, CCMP [General Physician] | Consultant Doctor | Skin, Heart & Diabetes Specialist
+            </p>
+            <p style="margin-bottom: 1rem; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6);">
+                Swastik Apartment, Wardhaman Nagar, Nagpur | Phone: +91 9423680792
+            </p>
+            <p style="font-size: 0.8rem; opacity: 0.5;">
+                &copy; 2026 DoctorOS Practice Management. All rights reserved.
+            </p>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const currentPath = window.location.pathname;
+            const links = document.querySelectorAll("#nav-menu .navbar-link");
+            
+            links.forEach(link => {
+                const href = link.getAttribute("href");
+                if (href) {
+                    link.classList.remove("active");
+                    
+                    if (href === "/") {
+                        if (currentPath === "/") {
+                            link.classList.add("active");
+                        }
+                    } else if (currentPath === href || currentPath.startsWith(href + "/")) {
+                        link.classList.add("active");
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

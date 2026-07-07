@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Staff User Management</h1>
+        <p style="color: var(--color-text-muted);">Configure and manage practice operator credentials</p>
+    </div>
+    <div>
+        <button onclick="toggleModal('create-user-modal', true)" class="btn btn-secondary"><i class="fa-solid fa-user-plus" style="margin-right: 0.5rem;"></i> Create Staff Account</button>
+    </div>
+</div>
+
+<div style="background: var(--color-card-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--color-border); background: var(--color-accent-bg); font-size: 0.9rem; color: var(--color-text-muted);">
+                <th style="padding: 1rem;">Full Name</th>
+                <th style="padding: 1rem;">Email Address</th>
+                <th style="padding: 1rem;">Phone</th>
+                <th style="padding: 1rem;">System Role</th>
+                <th style="padding: 1rem;">Account Status</th>
+                <th style="padding: 1rem; text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in staff %}
+                <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                    <td style="padding: 1rem; font-weight: 600; color: var(--color-primary);">{{ user.full_name }}</td>
+                    <td style="padding: 1rem;">{{ user.email }}</td>
+                    <td style="padding: 1rem;">{{ user.phone or '-' }}</td>
+                    <td style="padding: 1rem;">
+                        <span class="badge" style="background: var(--color-primary-light); color: var(--color-primary); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">
+                            {{ user.role.value }}
+                        </span>
+                    </td>
+                    <td style="padding: 1rem;">
+                        {% if user.is_active %}
+                            <span style="color: var(--color-success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Active</span>
+                        {% else %}
+                            <span style="color: var(--color-text-muted);"><i class="fa-solid fa-circle-minus"></i> Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 1rem; text-align: right;">
+                        {% if user.id == current_user.id %}
+                            <span style="font-size: 0.85rem; color: var(--color-text-muted); font-style: italic;">Current User</span>
+                        {% else %}
+                            <button onclick="toggleUserStatus(this)" data-user-id="{{ user.id }}" data-active="{{ 'true' if user.is_active else 'false' }}" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; background: var(--color-bg); border: 1px solid var(--color-border);">
+                                {% if user.is_active %}
+                                    Deactivate <i class="fa-solid fa-user-slash" style="margin-left: 0.25rem;"></i>
+                                {% else %}
+                                    Activate <i class="fa-solid fa-user-check" style="margin-left: 0.25rem;"></i>
+                                {% endif %}
+                            </button>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Create User Modal -->
+<div id="create-user-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div style="background: #ffffff; padding: 2rem; border-radius: var(--radius-lg); width: 100%; max-width: 480px; border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Create Staff Account</span>
+            <button onclick="toggleModal('create-user-modal', false)" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);">&times;</button>
+        </h3>
+        
+        <form id="create-user-form" onsubmit="submitCreateUser(event)">
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Full Name *</label>
+                <input type="text" id="user-fullname" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Email Address *</label>
+                <input type="email" id="user-email" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Phone</label>
+                <input type="tel" id="user-phone" style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Password *</label>
+                <input type="password" id="user-pwd" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">System Role *</label>
+                <select id="user-role" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                    <option value="doctor">Doctor</option>
+                    <option value="receptionist">Receptionist</option>
+                    <option value="admin">Administrator</option>
+                </select>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem;">
+                <button type="button" onclick="toggleModal('create-user-modal', false)" class="btn" style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-main);">Cancel</button>
+                <button type="submit" class="btn btn-secondary">Save Account <i class="fa-solid fa-save" style="margin-left: 0.5rem;"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleModal(modalId, show) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = show ? "flex" : "none";
+}
+
+async function submitCreateUser(event) {
+    event.preventDefault();
+    const full_name = document.getElementById("user-fullname").value;
+    const email = document.getElementById("user-email").value;
+    const phone = document.getElementById("user-phone").value || null;
+    const password = document.getElementById("user-pwd").value;
+    const role = document.getElementById("user-role").value;
+    
+    try {
+        const response = await fetch("/api/v1/users", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ full_name, email, phone, password, role })
+        });
+        
+        if (response.ok) {
+            alert("Account registered successfully!");
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Failed to create user: " + (err.detail || "Request error."));
+        }
+    } catch (e) {
+        alert("Unexpected error registering staff user.");
+    }
+}
+
+async function toggleUserStatus(button) {
+    const userId = button.getAttribute("data-user-id");
+    const isActive = button.getAttribute("data-active") === "true";
+    const activate = !isActive;
+    if (!confirm(`Are you sure you want to ${activate ? 'activate' : 'deactivate'} this user account?`)) return;
+    
+    try {
+        const response = await fetch(`/api/v1/users/${userId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ is_active: activate })
+        });
+        
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            alert("Failed to toggle user status.");
+        }
+    } catch (e) {
+        alert("Unexpected error updating account status.");
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Register - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="login-wrapper animate-fade-in" style="max-width: 450px; margin: 3rem auto; background: var(--color-card-bg); padding: 2.5rem; border-radius: var(--radius-lg); border: 1px solid var(--color-border-accent); box-shadow: var(--shadow-lg);">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 style="border-bottom: none; padding-bottom: 0; color: var(--color-primary); font-size: 1.85rem; font-family: 'Montserrat', sans-serif;">Patient Registration</h2>
+        <p style="color: var(--color-text-muted); font-size: 0.9rem;">Join Dr. AS Clinic self-service portal</p>
+    </div>
+    
+    <div id="alert-container" style="display: none; margin-bottom: 1.5rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 500;"></div>
+    
+    <form id="register-form" onsubmit="handleRegister(event)">
+        <div style="margin-bottom: 1rem;">
+            <label for="full_name" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-main);">Full Name *</label>
+            <input type="text" id="full_name" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="Alice Smith">
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+            <label for="phone" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-main);">Phone Number *</label>
+            <input type="tel" id="phone" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="+91 9876543210">
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+            <label for="email" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-main);">Email Address *</label>
+            <input type="email" id="email" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="email@example.com">
+        </div>
+        
+        <div style="margin-bottom: 1rem;">
+            <label for="password" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-main);">Password *</label>
+            <input type="password" id="password" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="••••••••">
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+            <label for="confirm_password" style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: var(--color-text-main);">Confirm Password *</label>
+            <input type="password" id="confirm_password" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-family); font-size: 0.95rem; transition: var(--transition);" placeholder="••••••••">
+        </div>
+        
+        <button type="submit" class="btn btn-secondary" style="width: 100%; padding: 0.75rem; font-size: 1rem; margin-bottom: 1rem;">
+            Register Account <i class="fa-solid fa-user-plus" style="margin-left: 0.5rem;"></i>
+        </button>
+    </form>
+    
+    <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--color-text-muted);">
+        Already registered? <a href="/login" style="color: var(--color-primary); font-weight: 600;">Sign In</a>
+    </div>
+</div>
+
+<script>
+async function handleRegister(event) {
+    event.preventDefault();
+    const full_name = document.getElementById("full_name").value;
+    const phone = document.getElementById("phone").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const confirm_password = document.getElementById("confirm_password").value;
+    const alertContainer = document.getElementById("alert-container");
+    
+    alertContainer.style.display = "none";
+    
+    if (password !== confirm_password) {
+        alertContainer.style.display = "block";
+        alertContainer.style.background = "#fee2e2";
+        alertContainer.style.color = "var(--color-danger)";
+        alertContainer.style.border = "1px solid #fca5a5";
+        alertContainer.innerText = "Passwords do not match.";
+        return;
+    }
+    
+    try {
+        const response = await fetch("/api/v1/auth/register-patient", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ full_name, phone, email, password })
+        });
+        
+        if (response.ok) {
+            alertContainer.style.display = "block";
+            alertContainer.style.background = "#d1fae5";
+            alertContainer.style.color = "var(--color-success)";
+            alertContainer.style.border = "1px solid #34d399";
+            alertContainer.innerText = "Registration successful! Redirecting to login...";
+            setTimeout(() => {
+                window.location.href = "/login";
+            }, 1500);
+        } else {
+            const errData = await response.json();
+            alertContainer.style.display = "block";
+            alertContainer.style.background = "#fee2e2";
+            alertContainer.style.color = "var(--color-danger)";
+            alertContainer.style.border = "1px solid #fca5a5";
+            alertContainer.innerText = errData.detail || "Registration failed. Verify contact details.";
+        }
+    } catch (err) {
+        alertContainer.style.display = "block";
+        alertContainer.style.background = "#fee2e2";
+        alertContainer.style.color = "var(--color-danger)";
+        alertContainer.style.border = "1px solid #fca5a5";
+        alertContainer.innerText = "An unexpected error occurred. Please try again.";
+    }
+}
+</script>
+{% endblock %}

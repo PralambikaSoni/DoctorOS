@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Receptionist Dashboard - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Front Desk Workspace</h1>
+        <p style="color: var(--color-text-muted);">Welcome, {{ current_user.full_name }}</p>
+    </div>
+    <div>
+        <a href="/patients" class="btn btn-primary"><i class="fa-solid fa-user-plus" style="margin-right: 0.5rem;"></i> New Patient Registry</a>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+    <!-- Today's Appointments List -->
+    <div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+        <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+            <span><i class="fa-solid fa-calendar-day" style="margin-right: 0.5rem; color: var(--color-primary);"></i> Today's Appointments</span>
+            <button onclick="window.location.reload()" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.8rem; background: var(--color-bg); border: 1px solid var(--color-border);"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </h3>
+        
+        {% if appointments %}
+            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--color-border); font-size: 0.9rem; color: var(--color-text-muted);">
+                        <th style="padding: 0.75rem;">Time</th>
+                        <th style="padding: 0.75rem;">Patient Name</th>
+                        <th style="padding: 0.75rem;">Reason</th>
+                        <th style="padding: 0.75rem;">Status</th>
+                        <th style="padding: 0.75rem; text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                        <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                            <td style="padding: 1rem 0.75rem; font-weight: 700; color: var(--color-primary);">{{ appt.appointment_time.strftime('%I:%M %p') }}</td>
+                            <td style="padding: 1rem 0.75rem; font-weight: 600;">{{ appt.patient.full_name }}</td>
+                            <td style="padding: 1rem 0.75rem; color: var(--color-text-muted);">{{ appt.reason_for_visit or '-' }}</td>
+                            <td style="padding: 1rem 0.75rem;">
+                                <span class="badge" style="background: var(--color-primary-light); color: var(--color-primary); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">
+                                    {{ appt.status.value }}
+                                </span>
+                            </td>
+                            <td style="padding: 1rem 0.75rem; text-align: right;">
+                                {% if appt.status.value == 'scheduled' %}
+                                    <button onclick="checkInPatient({{ appt.id }})" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                        Check In <i class="fa-solid fa-circle-check" style="margin-left: 0.25rem;"></i>
+                                    </button>
+                                {% else %}
+                                    <span style="color: var(--color-text-muted); font-size: 0.85rem;">Checked In</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 0; color: var(--color-text-muted);">
+                <i class="fa-solid fa-calendar-xmark" style="font-size: 3rem; color: var(--color-border-accent); margin-bottom: 1rem; display: block;"></i>
+                <p style="font-weight: 500;">No appointments booked for today yet.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
+            <h4 style="margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;">Reception Quicklinks</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <a href="/patients" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-hospital-user" style="margin-right: 0.5rem; color: var(--color-primary);"></i> Patient Registry</a>
+                <a href="/appointments" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-calendar-days" style="margin-right: 0.5rem; color: var(--color-secondary);"></i> All Bookings</a>
+                <a href="/queue" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-people-arrows-left-right" style="margin-right: 0.5rem; color: var(--color-warning);"></i> Live Queue Tracker</a>
+                <a href="/billing" class="btn btn-outline" style="width: 100%; justify-content: flex-start; border: 1px solid var(--color-border); background: #ffffff; color: var(--color-text-main);"><i class="fa-solid fa-file-invoice-dollar" style="margin-right: 0.5rem; color: var(--color-success);"></i> Billing & Payments</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function checkInPatient(appointmentId) {
+    try {
+        const response = await fetch(`/api/v1/appointments/${appointmentId}/check-in`, {
+            method: "PUT"
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            alert(`Check-in successful! Assigned Token: T-${data.token_number}`);
+            window.location.reload();
+        } else {
+            const errData = await response.json();
+            alert("Error checking in patient: " + (errData.detail || "Request failed."));
+        }
+    } catch (e) {
+        alert("Unexpected error checking in patient.");
+    }
+}
+</script>
+{% endblock %}

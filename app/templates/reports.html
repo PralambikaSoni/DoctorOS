@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Practice Analytics Reports - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1>Practice Reports</h1>
+    <p style="color: var(--color-text-muted);">Aggregate statistics for clinic operations and revenue tracking</p>
+</div>
+
+<div class="filter-card" style="background: var(--color-card-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); margin-bottom: 2rem; display: flex; gap: 1.5rem; align-items: center;">
+    <div>
+        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">Start Date</label>
+        <input type="date" id="start-date" style="padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+    </div>
+    <div>
+        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">End Date</label>
+        <input type="date" id="end-date" style="padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+    </div>
+    <div style="align-self: flex-end;">
+        <button onclick="fetchRevenueReport()" class="btn btn-secondary"><i class="fa-solid fa-chart-pie" style="margin-right: 0.5rem;"></i> Generate Revenue Report</button>
+    </div>
+</div>
+
+<div id="report-results" style="display: none; background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); max-width: 600px;">
+    <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem; color: var(--color-primary);">Revenue Summary Statistics</h3>
+    <table style="width: 100%; border-collapse: collapse; line-height: 2.5; font-size: 1.05rem;">
+        <tbody>
+            <tr>
+                <td style="color: var(--color-text-muted);">Total Billed Volume</td>
+                <td style="text-align: right;"><strong id="res-billed" style="color: var(--color-primary);">₹0.00</strong></td>
+            </tr>
+            <tr>
+                <td style="color: var(--color-text-muted);">Total Collected Cashflow</td>
+                <td style="text-align: right;"><strong id="res-collected" style="color: var(--color-success);">₹0.00</strong></td>
+            </tr>
+            <tr style="border-top: 2px solid var(--color-border);">
+                <td style="font-weight: 700;">Outstanding Balance</td>
+                <td style="text-align: right;"><strong id="res-pending" style="color: var(--color-danger);">₹0.00</strong></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+async function fetchRevenueReport() {
+    const start = document.getElementById("start-date").value;
+    const end = document.getElementById("end-date").value;
+    
+    if (!start || !end) {
+        alert("Please specify both start and end date boundaries.");
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/v1/reports/revenue-summary?start_date=${start}&end_date=${end}`);
+        if (response.ok) {
+            const data = await response.json();
+            document.getElementById("res-billed").innerText = "₹" + parseFloat(data.total_billed).toFixed(2);
+            document.getElementById("res-collected").innerText = "₹" + parseFloat(data.total_collected).toFixed(2);
+            document.getElementById("res-pending").innerText = "₹" + parseFloat(data.outstanding_balance).toFixed(2);
+            document.getElementById("report-results").style.display = "block";
+        } else {
+            alert("Error compiling report data.");
+        }
+    } catch (e) {
+        alert("Unexpected error compiling report details.");
+    }
+}
+</script>
+{% endblock %}

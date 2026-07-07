@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Prescription - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <h1>Digital Prescription Pad</h1>
+    <p style="color: var(--color-text-muted);">Prescription reference code: <strong>RX-{{ prescription.id }}</strong></p>
+</div>
+
+<div style="background: var(--color-card-bg); padding: 2rem; border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); max-width: 700px; margin: 0 auto;">
+    <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 0.5rem;"><i class="fa-solid fa-file-prescription" style="color: var(--color-primary);"></i> Medicine Items</h3>
+    
+    {% if prescription.is_locked %}
+        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem; color: var(--color-success); font-weight: 600;">
+            <i class="fa-solid fa-lock"></i> This prescription is locked. Edits are disabled.
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse; text-align: left; margin-bottom: 2rem;">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 0.9rem;">
+                    <th style="padding: 0.5rem 0;">Medicine</th>
+                    <th style="padding: 0.5rem 0;">Dosage / Frequency</th>
+                    <th style="padding: 0.5rem 0; text-align: right;">Duration</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in prescription.items %}
+                    <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                        <td style="padding: 0.75rem 0; font-weight: 600;">{{ item.medicine.name }} ({{ item.medicine.form.value }})</td>
+                        <td style="padding: 0.75rem 0;">{{ item.dosage }}</td>
+                        <td style="padding: 0.75rem 0; text-align: right;">{{ item.duration_days }} days</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div style="text-align: center;">
+            <a href="/api/v1/prescriptions/{{ prescription.id }}/pdf" class="btn btn-secondary" target="_blank">
+                Download Signed PDF <i class="fa-solid fa-file-pdf" style="margin-left: 0.5rem;"></i>
+            </a>
+        </div>
+    {% else %}
+        <div style="background: #fffbeb; border: 1px solid #fde68a; padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem; color: var(--color-warning); font-weight: 600;">
+            <i class="fa-solid fa-lock-open"></i> Draft status. Lock to generate printable signed PDF.
+        </div>
+        
+        <form id="rx-item-form" onsubmit="addRxItem(event)" style="margin-bottom: 2rem; background: var(--color-accent-bg); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--color-border-accent);">
+            <h4 style="margin-bottom: 1rem;">Add Medicine Item</h4>
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.8rem; margin-bottom: 0.25rem;">Medicine Name *</label>
+                    <input type="text" id="med-name" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="Paracetamol, Amoxicillin...">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.8rem; margin-bottom: 0.25rem;">Dosage *</label>
+                    <input type="text" id="med-dosage" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="1-0-1 after meals">
+                </div>
+                <div>
+                    <label style="display: block; font-weight: 600; font-size: 0.8rem; margin-bottom: 0.25rem;">Duration *</label>
+                    <input type="number" id="med-duration" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md);" placeholder="5">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="padding: 0.4rem 1rem; font-size: 0.85rem;"><i class="fa-solid fa-plus"></i> Add Line</button>
+        </form>
+        
+        <div style="text-align: center; border-top: 1px solid var(--color-border); padding-top: 1.5rem;">
+            <button onclick="lockPrescription()" class="btn btn-secondary">
+                Generate & Lock PDF <i class="fa-solid fa-signature" style="margin-left: 0.5rem;"></i>
+            </button>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+async function addRxItem(event) {
+    event.preventDefault();
+    const name = document.getElementById("med-name").value;
+    const dosage = document.getElementById("med-dosage").value;
+    const duration_days = parseInt(document.getElementById("med-duration").value);
+    const rx_id = {{ prescription.id }};
+    
+    try {
+        const response = await fetch(`/api/v1/prescriptions/${rx_id}/items`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ medicine_name: name, dosage, duration_days })
+        });
+        
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Error adding item: " + (err.detail || "Request failed."));
+        }
+    } catch (e) {
+        alert("Unexpected error adding medicine line.");
+    }
+}
+
+async function lockPrescription() {
+    const rx_id = {{ prescription.id }};
+    if (!confirm("Once generated, this prescription will be locked permanently. Continue?")) return;
+    
+    try {
+        const response = await fetch(`/api/v1/prescriptions/${rx_id}/lock`, {
+            method: "POST"
+        });
+        
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            const err = await response.json();
+            alert("Error locking prescription: " + (err.detail || "Request failed."));
+        }
+    } catch (e) {
+        alert("Unexpected error locking prescription.");
+    }
+}
+</script>
+{% endblock %}

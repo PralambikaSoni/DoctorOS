@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments Booking Registry - DoctorOS{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Appointments Bookings</h1>
+        <p style="color: var(--color-text-muted);">View all scheduled clinic bookings</p>
+    </div>
+</div>
+
+<div style="background: var(--color-card-bg); border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--color-border); background: var(--color-accent-bg); font-size: 0.9rem; color: var(--color-text-muted);">
+                <th style="padding: 1rem;">Date</th>
+                <th style="padding: 1rem;">Time</th>
+                <th style="padding: 1rem;">Patient</th>
+                <th style="padding: 1rem;">Reason</th>
+                <th style="padding: 1rem;">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if appointments %}
+                {% for appt in appointments %}
+                    <tr style="border-bottom: 1px solid var(--color-border); font-size: 0.95rem;">
+                        <td style="padding: 1rem;">{{ appt.appointment_date.strftime('%d-%b-%Y') }}</td>
+                        <td style="padding: 1rem; font-weight: 700; color: var(--color-primary);">{{ appt.appointment_time.strftime('%I:%M %p') }}</td>
+                        <td style="padding: 1rem; font-weight: 600;">{{ appt.patient.full_name }}</td>
+                        <td style="padding: 1rem; color: var(--color-text-muted);">{{ appt.reason_for_visit or '-' }}</td>
+                        <td style="padding: 1rem;">
+                            <span class="badge" style="background: var(--color-primary-light); color: var(--color-primary); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">
+                                {{ appt.status.value }}
+                            </span>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 3rem 0; color: var(--color-text-muted);">No appointment records found in system registry.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
