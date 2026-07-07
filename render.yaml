@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: doctoros
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/seed_data.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////var/data/doctoros.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: REFRESH_TOKEN_EXPIRE_DAYS
+        value: "7"
+      - key: SEED_ADMIN_EMAIL
+        value: admin@doctoros.com
+      - key: SEED_ADMIN_PASSWORD
+        value: AdminPassword123!
+      - key: SEED_DOCTOR_EMAIL
+        value: dr.sharma@doctoros.com
+      - key: SEED_DOCTOR_PASSWORD
+        value: DoctorPassword123!
+    disk:
+      name: doctoros-data
+      mountPath: /var/data
+      sizeGB: 1
